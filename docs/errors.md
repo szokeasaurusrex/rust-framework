@@ -397,7 +397,7 @@ errors.report_all(|error| {
 });
 ```
 
-If your error tracker integrates with `tracing`, such as Sentry, you don't need a custom reporter. Laravel logs every failure at the `error` level, so [adding the tracker's tracing layer](logging.md#sentry) captures them automatically.
+If your error tracker integrates with `tracing`, you don't need a custom reporter. Laravel logs every failure at the `error` level, so [adding the tracker's tracing layer](logging.md#sending-logs-elsewhere) captures them automatically.
 
 <a name="ignoring-errors-by-type"></a>
 ### Ignoring errors by type

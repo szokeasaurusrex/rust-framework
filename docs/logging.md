@@ -287,26 +287,23 @@ A [service provider](packages.md#service-providers) may also register a layer vi
 <a name="sentry"></a>
 ### Sentry
 
-To send errors to [Sentry](https://sentry.io), add the `sentry` crate (with its `tracing` feature) and `tracing-subscriber` to your `Cargo.toml`. Then register Sentry's `tracing` layer for errors and initialize Sentry in a boot hook in `src/app.rs`:
+To report panics to [Sentry](https://sentry.io), add the `sentry` crate to your `Cargo.toml`. Then initialize Sentry in a boot hook in `src/app.rs`:
 
 ```rust
 // src/app.rs
 use laravel::prelude::*;
-use tracing_subscriber::Layer;
-use tracing_subscriber::filter::LevelFilter;
 
 Application::configure()
-    .with_logging(|logging, _| {
-        logging.layer(
-            sentry::integrations::tracing::layer().with_filter(LevelFilter::ERROR),
-        );
-    })
     .with_services(|app| {
-        app.singleton(|_| async { Ok(sentry::init(sentry::ClientOptions::new())) });
+        app.singleton(|_| async {
+            let options = sentry::ClientOptions::new().maybe_release(sentry::release_name!());
+
+            Ok(sentry::init(options))
+        });
     })
     .booted(|app| async move { app.resolve::<sentry::ClientInitGuard>().await.map(drop) })
 ```
 
-Initialize Sentry in the boot hook rather than in `main`. Laravel loads `.env` into the process environment right before booting, so `sentry::init` picks up the `SENTRY_DSN` defined there. Storing the `ClientInitGuard` in the container ensures Sentry flushes any pending events when your application exits, which keeps errors from short-lived console commands from being dropped.
+Initialize Sentry in the boot hook rather than in `main`. Laravel loads `.env` into the process environment right before booting, so `sentry::init` picks up the `SENTRY_DSN` defined there. Laravel installs its own panic hook before it builds your services, and Sentry's panic hook has to come after it, so initializing Sentry in `main` misses panics in your route handlers. Storing the `ClientInitGuard` in the container ensures Sentry flushes any pending events when your application exits, which keeps events from short-lived console commands from being dropped.
 
-Because the error handler logs every server failure at the `error` level, failures arrive in Sentry alongside errors you log yourself. Note that Sentry's tracing layer doesn't automatically include values you [added to the request context](#adding-context). To include those context values (or forward failures to a service without a tracing layer), register an error [reporter](errors.md#reporting-errors) and read them with `context::all()`.
+With this setup, panics in your route handlers arrive in Sentry as issues with stack traces. Errors your route handlers return are still logged, but they aren't sent to Sentry. To learn more, including the setup's current limitations, check out [Sentry's Laravel for Rust guide](https://docs.sentry.io/platforms/rust/guides/laravel-rust/).
