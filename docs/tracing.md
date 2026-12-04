@@ -62,7 +62,7 @@ OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://o123456.ingest.us.sentry.io/api/78910
 OTEL_EXPORTER_OTLP_TRACES_HEADERS="x-sentry-auth=sentry sentry_key=your-public-key"
 ```
 
-To forward errors to Sentry as well, check out the logging guide's section on [Sentry](logging.md#sentry).
+To forward errors to Sentry as well, check out the logging guide's section on [Sentry](logging.md#sentry). When you set up both, errors and traces arrive in Sentry separately, so an error isn't linked to the trace of the request that raised it. To learn more, check out the [limitations](https://docs.sentry.io/platforms/rust/guides/laravel-rust/#limitations) in Sentry's Laravel for Rust guide.
 
 <a name="sampling"></a>
 ### Sampling
